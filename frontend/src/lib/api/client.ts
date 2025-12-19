@@ -1,26 +1,31 @@
 import axios, { AxiosResponse } from 'axios'
-import { getApiUrl } from '@/lib/config'
+import { getConfig } from '@/lib/config'
 
-// API client with runtime-configurable base URL
-// The base URL is fetched from the API config endpoint on first request
-// Timeout increased to 10 minutes (600000ms = 600s) to accommodate slow LLM operations
-// (transformations, insights generation, chat) especially on slower hardware (Ollama, LM Studio)
+// Default timeout in milliseconds (10 minutes)
+// This is used initially before config is loaded
+const DEFAULT_TIMEOUT_MS = 600000
+
+// API client with runtime-configurable base URL and timeout
+// The base URL and timeout are fetched from the API config endpoint on first request
+// Timeout is configurable via LLM_TIMEOUT env var on the backend (in seconds)
 // Note: Frontend uses milliseconds, backend uses seconds
 // Local LLMs can take several minutes for complex questions with large contexts
 export const apiClient = axios.create({
-  timeout: 600000, // 600 seconds = 10 minutes
+  timeout: DEFAULT_TIMEOUT_MS,
   headers: {
     'Content-Type': 'application/json',
   },
   withCredentials: false,
 })
 
-// Request interceptor to add base URL and auth header
+// Request interceptor to add base URL, timeout, and auth header
 apiClient.interceptors.request.use(async (config) => {
-  // Set the base URL dynamically from runtime config
+  // Set the base URL and timeout dynamically from runtime config
   if (!config.baseURL) {
-    const apiUrl = await getApiUrl()
-    config.baseURL = `${apiUrl}/api`
+    const appConfig = await getConfig()
+    config.baseURL = `${appConfig.apiUrl}/api`
+    // Convert timeout from seconds (backend) to milliseconds (axios)
+    config.timeout = appConfig.llmTimeout * 1000
   }
 
   if (typeof window !== 'undefined') {

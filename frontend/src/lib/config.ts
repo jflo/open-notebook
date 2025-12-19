@@ -125,6 +125,7 @@ async function fetchConfig(): Promise<AppConfig> {
         latestVersion: data.latestVersion || null,
         hasUpdate: data.hasUpdate || false,
         dbStatus: data.dbStatus, // Can be undefined for old backends
+        llmTimeout: data.llmTimeout || 600, // Default 10 minutes if not set
       }
       console.log('✅ [Config] Successfully loaded API config:', config)
       return config

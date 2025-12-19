@@ -76,7 +76,7 @@ venv.bak/
 .idea/
 
 # VS Code
-.vscode/
+# .vscode/
 
 # Spyder project settings
 .spyderproject

@@ -135,8 +135,11 @@ class ChatService:
             if model_override is not None:
                 data["model_override"] = model_override
             
-            # Short connect timeout (10s), long read timeout (10 min) for Ollama/local LLMs
-            timeout = httpx.Timeout(connect=10.0, read=600.0, write=30.0, pool=10.0)
+            # Short connect timeout (10s), long read timeout for Ollama/local LLMs
+            # Read timeout is configurable via LLM_TIMEOUT env var (default 600s = 10 min)
+            from api.routers.config import get_llm_timeout
+            llm_timeout = float(get_llm_timeout())
+            timeout = httpx.Timeout(connect=10.0, read=llm_timeout, write=30.0, pool=10.0)
             async with httpx.AsyncClient(timeout=timeout) as client:
                 response = await client.post(
                     f"{self.base_url}/api/chat/execute",

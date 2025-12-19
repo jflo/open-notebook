@@ -8,6 +8,19 @@ from typing import Optional
 from fastapi import APIRouter, Request
 from loguru import logger
 
+# Default timeout for LLM operations in seconds (10 minutes)
+DEFAULT_LLM_TIMEOUT = 600
+
+def get_llm_timeout() -> int:
+    """Get LLM timeout from environment variable or use default."""
+    try:
+        timeout = int(os.getenv("LLM_TIMEOUT", str(DEFAULT_LLM_TIMEOUT)))
+        # Clamp to reasonable bounds (1 minute to 1 hour)
+        return max(60, min(timeout, 3600))
+    except ValueError:
+        logger.warning(f"Invalid LLM_TIMEOUT value, using default {DEFAULT_LLM_TIMEOUT}s")
+        return DEFAULT_LLM_TIMEOUT
+
 from open_notebook.database.repository import repo_query
 from open_notebook.utils.version_utils import (
     compare_versions,
@@ -159,4 +172,5 @@ async def get_config(request: Request):
         "latestVersion": latest_version,
         "hasUpdate": has_update,
         "dbStatus": db_status,
+        "llmTimeout": get_llm_timeout(),
     }
